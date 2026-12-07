@@ -24,4 +24,4 @@ render=function(){
  const ret=app.querySelector('[data-return-results]');if(ret)ret.onclick=()=>moveToQuestion(qs.length);
 };
 moveToQuestion=function(next){step=next;render();window.scrollTo({top:0,behavior:'instant'});app.querySelector('#question-title')?.focus?.({preventScroll:true});};
-render();
+if(!window.PawdayBooting)render();

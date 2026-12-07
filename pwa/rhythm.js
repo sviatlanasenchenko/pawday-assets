@@ -15,14 +15,6 @@
   if(key==='together'){delete answers.homeRhythm;delete answers.homeRhythmChoices;}
   return previousPick.apply(this,arguments);
  };
- const previousHome=playfulHome;
- playfulHome=function(){
-  previousHome();
-  const button=app.querySelector('[data-playful-start]'),start=button.onclick;
-  button.onclick=function(event){
-   answers.homeRhythm=playfulRhythm;
-   answers.homeRhythmChoices=[...new Set([playfulPlace==='hike'?2:playfulPlace==='park'?1:0,...(playfulRhythm===2?[3]:[])])];
-   return start.call(this,event);
-  };
- };
+ // Explicit home choices are recorded by playful.js. A decorative default
+ // must not become an answer or override a later questionnaire selection.
 })();

@@ -38,7 +38,7 @@
  liveText.difference=L('Счётчик учитывает выбранные условия, включая время занятий для профилей с дополнительными требованиями к владельцу. Итоговая подборка также зависит от занятий и общего балла.','The counter includes selected requirements, including training time for profiles with additional owner requirements. Final matches also depend on activities and the overall score.','计数器包含所选条件，包括对主人有额外要求的档案的训练时间。最终匹配还取决于活动和总分。');
  const previousExtraHelp=quizExtraHelp;
  quizExtraHelp=function(Q){return Q.parts?`<p>${t(L('Время отсутствия и обучения учитывается отдельно. Для некоторых профилей максимальное время занятий — обязательное условие основной подборки.','Time away and training time are assessed separately. Some profiles require the highest training-time option for primary matching.','离家与训练时间分别评估。部分档案进入主要匹配需选择最高训练时间选项。'))}</p>`:previousExtraHelp(Q);};
- render();
+ if(!window.PawdayBooting)render();
 })();
 // Size cards describe one category, not the result of toggling a selection.
 (function(){

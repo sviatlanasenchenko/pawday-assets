@@ -58,5 +58,5 @@
  const beforeRender=render;render=function(){if(shared||invalid){renderShared();return;}beforeRender();};
  const brand=document.querySelector('.brand'),beforeBrand=brand.onclick;brand.onclick=e=>{if(shared||invalid){e.preventDefault();leaveShared();}else beforeBrand?.(e);};
  window.addEventListener('hashchange',()=>{readLink();render();});
- readLink();if(shared||invalid||step===qs.length)render();
+ readLink();if(!window.PawdayBooting&&(shared||invalid||step===qs.length))render();
 })();

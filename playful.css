@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
 :root{--bg:#fff9ef;--ink:#123b32;--muted:#61716a;--accent:#285e49;--line:#e4e9dd;--yellow:#ff862f;--display:Nunito,Manrope,sans-serif;background:var(--bg);color:var(--ink)}
 body{background:var(--bg);color:var(--ink)}
 body>header{max-width:980px;padding:18px 24px 0}.brand{font-family:var(--display);font-size:30px;font-weight:900;color:var(--ink)}.brand-icon{color:#ff862f;background:transparent;font-size:29px}#language{border-color:#e4e7dc;background:#fffdf8;color:var(--ink)}

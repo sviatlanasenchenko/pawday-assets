@@ -1,1 +1,206 @@
-<!doctype html><html lang="en"><head><base href="../"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FF7A30"><title>Pawday — Smart Dog Breed Finder</title><meta name="description" content="Find a dog breed that fits your lifestyle."><link rel="icon" type="image/png" href="assets/icons/icon-192.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="youth-ui.css?v=24"><link rel="stylesheet" href="redesign.css?v=34"><link rel="stylesheet" href="playful.css?v=36"><link rel="stylesheet" href="results-design.css?v=53"><link rel="stylesheet" href="live-counter.css?v=47"><link rel="stylesheet" href="quiz-groups.css?v=51"><link rel="stylesheet" href="result-sharing.css?v=56"><link rel="manifest" href="manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pawday"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="pwa/theme.css"></head><body><a class="skip-link" href="#app">Skip to content</a><header><a class="brand" href="#" aria-label="Pawday"><span class="brand-icon" aria-hidden="true">🐾</span><span>pawday</span></a><div class="headright"><span id="prototype" class="badge"></span><select id="language" aria-label="Language"><option value="ru">Русский</option><option value="en">English</option><option value="zh">简体中文</option></select></div></header><main id="app"></main><script src="breeds.js?v=32"></script><script src="breed-evidence.js?v=32"></script><script src="app.js?v=51"></script><script src="breed-photos.js?v=58"></script><script src="breed-ratings.js?v=32"></script><script src="matching.js?v=54"></script><script src="youth-ui.js?v=31"></script><script src="breed-coats.js?v=34"></script><script src="coat-preferences.js?v=45"></script><script src="database-v6.js?v=55"></script><script src="database-v6-adapter.js?v=39"></script><script src="adult-puppy-photos.js?v=20261027-prod1"></script><script src="pwa/cat-review.js?v=57"></script><script src="pwa/matcher-v6.js?v=51"></script><script src="matcher-v2-ui.js?v=51"></script><script src="live-counter.js?v=51"></script><script src="quiz-groups.js?v=51"></script><script src="redesign.js?v=51"></script><script src="playful.js?v=51"></script><script src="results-design.js?v=47&build=49"></script><script src="pwa/cat-guidance-ui.js?v=57"></script><script src="share-core.js?v=56"></script><script src="result-sharing.js?v=56"></script><script src="pwa/adult-puppy-credits.js?v=20261027-prod1"></script><script src="pwa/ownership-guidance-ui.js?v=59"></script><script src="pwa/rhythm.js"></script><script src="pwa/locales.js"></script><script src="pwa/register.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<script data-pawday-bootstrap>
+/* Keep the initial state useful even when a critical script cannot load. */
+(function () {
+  'use strict';
+  const startedAt = Date.now();
+  let ready = false, failed = false, slow = false, startSent = false, readyAt = null;
+  const pending = [];
+  window.PawdayBooting = true;
+  const words = {
+    en: ['Loading Pawday…', 'Loading is taking longer than usual.', 'Pawday could not start. Please try again.', 'Try again', 'Start the quiz in this browser — no installation needed.'],
+    ru: ['Загрузка Pawday…', 'Загрузка занимает больше времени, чем обычно.', 'Не удалось запустить Pawday. Попробуй ещё раз.', 'Повторить', 'Пройди тест в браузере — установка не нужна.'],
+    zh: ['正在加载 Pawday…', '加载时间比平时更长。', 'Pawday 未能启动，请重试。', '重试', '直接在浏览器中完成问卷，无需安装。']
+  };
+  const language = document.documentElement.lang.slice(0, 2);
+  const text = words[language] || words.en;
+
+  function track(name, details) {
+    if (window.PawdayTelemetry?.emit) window.PawdayTelemetry.emit(name, details);
+    else if (pending.length < 32) pending.push([name, details]);
+  }
+  function trackerReady() {
+    if (startSent || !window.PawdayTelemetry?.emit) return;
+    startSent = true;
+    track('quiz_load_start', {stage: 'bootstrap'});
+    while (pending.length) {
+      const event = pending.shift();
+      track(event[0], event[1]);
+    }
+  }
+  function status() {
+    const panel = document.getElementById('pawday-startup');
+    if (!panel) return;
+    panel.hidden = ready;
+    const message = panel.querySelector('[data-startup-message]');
+    if (message) message.textContent = failed ? text[2] : slow ? text[1] : text[0];
+    const retry = panel.querySelector('[data-startup-retry]');
+    if (retry) { retry.hidden = !failed && !slow; retry.textContent = text[3]; retry.onclick = () => location.reload(); }
+    const note = panel.querySelector('[data-startup-note]');
+    if (note) note.textContent = text[4];
+  }
+  function fail(code, stage = 'bootstrap') {
+    track('quiz_error', {stage, error_code: code});
+    if (ready || failed) return;
+    failed = true;
+    clearTimeout(timer);
+    status();
+  }
+  const timer = setTimeout(() => {
+    if (ready || failed) return;
+    slow = true;
+    track('quiz_error', {stage: 'timeout', error_code: 'startup_timeout'});
+    status();
+  }, 10000);
+  window.addEventListener('error', event => {
+    const target = event.target;
+    if (target?.tagName === 'SCRIPT') {
+      if (target.hasAttribute('data-pawday-optional')) {
+        track('quiz_error', {stage: 'resource', error_code: /telemetry|googletagmanager/.test(target.src) ? 'telemetry_unavailable' : 'missing_dependency'});
+      } else { fail('critical_script', 'resource'); }
+    } else if (target?.tagName === 'LINK') {
+      if (target.hasAttribute('data-pawday-optional')) track('quiz_error', {stage: 'resource', error_code: 'optional_stylesheet'});
+      else if (target.rel === 'stylesheet') fail('critical_stylesheet', 'resource');
+    } else if (!target?.tagName && !ready) {
+      if (/pwa\/(telemetry|session|register)\.js|googletagmanager\.com/.test(event.filename || '')) {
+        track('quiz_error', {stage: 'runtime', error_code: 'missing_dependency'});
+      } else { fail('runtime_error', 'runtime'); }
+    }
+  }, true);
+  window.addEventListener('unhandledrejection', () => { if (!ready) fail('unhandled_rejection', 'promise'); });
+  document.addEventListener('DOMContentLoaded', () => { trackerReady(); status(); });
+  window.PawdayStartup = {
+    trackerReady,
+    failed: () => failed,
+    isReady: () => ready,
+    fail,
+    ready() {
+      if (failed) return false;
+      ready = true;
+      readyAt = Date.now();
+      clearTimeout(timer);
+      status();
+      return true;
+    },
+    elapsed: () => (readyAt || Date.now()) - startedAt
+  };
+})();
+</script>
+<base href="../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FF7A30">
+<title>Pawday — Smart Dog Breed Finder</title>
+<meta name="description" content="Find a dog breed that fits your lifestyle.">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=20261207-startup1">
+<link rel="stylesheet" href="youth-ui.css?v=20261207-startup1">
+<link rel="stylesheet" href="redesign.css?v=20261207-startup1">
+<link rel="stylesheet" href="playful.css?v=20261207-startup1">
+<link rel="stylesheet" href="results-design.css?v=20261207-startup1">
+<link rel="stylesheet" href="live-counter.css?v=20261207-startup1">
+<link rel="stylesheet" href="quiz-groups.css?v=20261207-startup1">
+<link rel="stylesheet" href="result-sharing.css?v=20261207-startup1">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pawday">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="pwa/theme.css?v=20261207-startup1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" data-pawday-optional>
+<script async src="pwa/telemetry.js?v=20261207-startup1" data-pawday-optional onload="window.PawdayStartup?.trackerReady()">
+</script>
+</head>
+<body>
+<a class="skip-link" href="#app">Skip to content</a>
+<header>
+<a class="brand" href="#" aria-label="Pawday">
+<span class="brand-icon" aria-hidden="true">🐾</span>
+<span>pawday</span>
+</a>
+<div class="headright">
+<span id="prototype" class="badge">
+</span>
+<select id="language" aria-label="Language">
+<option value="ru">Русский</option>
+<option value="en">English</option>
+<option value="zh">简体中文</option>
+</select>
+</div>
+</header>
+<section id="pawday-startup" role="status" style="max-width:640px;margin:32px auto;padding:24px;text-align:center;font:16px/1.5 Arial,sans-serif;color:#123b32">
+<p data-startup-message>Loading Pawday…</p>
+<p data-startup-note>Start the quiz in this browser — no installation needed.</p>
+<button type="button" data-startup-retry hidden style="min-height:44px;padding:10px 24px;border:0;border-radius:12px;background:#ff862f;color:#123b32;font:inherit">Try again</button>
+</section>
+<noscript>
+<style>#pawday-startup{display:none}</style>
+<p style="padding:24px;text-align:center">JavaScript is required to take this quiz. / Для анкеты нужен JavaScript. / 此问卷需要 JavaScript。</p>
+</noscript>
+<main id="app">
+</main>
+<script defer src="breeds.js?v=20261207-startup1">
+</script>
+<script defer src="breed-evidence.js?v=20261207-startup1">
+</script>
+<script defer src="app.js?v=20261207-startup1">
+</script>
+<script defer src="breed-photos.js?v=20261207-startup1">
+</script>
+<script defer src="breed-ratings.js?v=20261207-startup1">
+</script>
+<script defer src="matching.js?v=20261207-startup1">
+</script>
+<script defer src="youth-ui.js?v=20261207-startup1">
+</script>
+<script defer src="breed-coats.js?v=20261207-startup1">
+</script>
+<script defer src="coat-preferences.js?v=20261207-startup1">
+</script>
+<script defer src="database-v6.js?v=20261207-startup1">
+</script>
+<script defer src="database-v6-adapter.js?v=20261207-startup1">
+</script>
+<script defer src="adult-puppy-photos.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/cat-review.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/matcher-v6.js?v=20261207-startup1">
+</script>
+<script defer src="matcher-v2-ui.js?v=20261207-startup1">
+</script>
+<script defer src="live-counter.js?v=20261207-startup1">
+</script>
+<script defer src="quiz-groups.js?v=20261207-startup1">
+</script>
+<script defer src="redesign.js?v=20261207-startup1">
+</script>
+<script defer src="playful.js?v=20261207-startup1">
+</script>
+<script defer src="results-design.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/cat-guidance-ui.js?v=20261207-startup1">
+</script>
+<script defer src="share-core.js?v=20261207-startup1">
+</script>
+<script defer src="result-sharing.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/adult-puppy-credits.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/ownership-guidance-ui.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/rhythm.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/locales.js?v=20261207-startup1">
+</script>
+<script defer src="pwa/register.js?v=20261207-startup1" data-pawday-optional>
+</script>
+<script defer src="pwa/session.js?v=20261207-startup1" data-pawday-optional>
+</script>
+<script defer src="pwa/startup-finish.js?v=20261207-startup1">
+</script>
+</body>
+</html>

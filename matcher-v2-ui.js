@@ -48,7 +48,7 @@ if(Array.isArray(answers.family))answers.family=answers.family.filter(id=>id!==5
 v2Labels.childSupervision=L('Надзор взрослого','Adult supervision','成人监督');
 v2Labels.recallTraining=L('Обучение подзыву','Recall training','召回训练');
 v2Labels.cats=L('Кошки','Cats','猫');
-render();
+if(!window.PawdayBooting)render();
 
 // User-facing categories group named crosses with breeds, not generic mixed profiles.
 const categoryQuestion=qs.find(q=>q.key==='adoption');
