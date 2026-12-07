@@ -1,0 +1,30 @@
+<!-- Pawday startup release. Replace the old T123 loader block in full. -->
+<style>#pawday-app-banner:not([data-pawday-result-visible="true"]){display:none!important}</style>
+<div id="pawday-t123-mount" data-assets-commit="ae11f00f46a34690226cae9b83c72003b78153a6">
+  <p role="status" style="padding:24px;text-align:center;font:16px/1.5 Arial,sans-serif">Loading Pawday… / Загрузка Pawday… / 正在加载 Pawday…</p>
+  <div data-pawday-source-error hidden style="padding:16px;text-align:center;font:16px/1.5 Arial,sans-serif">
+    <p>Loading is taking longer than usual. / Загрузка занимает больше времени. / 加载时间比平时更长。</p>
+    <button type="button" onclick="location.reload()" style="min-height:44px">Try again / Повторить / 重试</button>
+    <a href="https://sviatlanasenchenko.github.io/pawday-assets/" target="_blank" rel="noopener">Open Pawday / Открыть приложение / 打开 Pawday</a>
+  </div>
+  <noscript>Please enable JavaScript. / Включите JavaScript. / 请启用 JavaScript。</noscript>
+</div>
+<script>
+(function () {
+  var mount = document.getElementById('pawday-t123-mount');
+  function showRecovery() {
+    if (!mount || mount.dataset.pawdayLoaderMounted) return;
+    var panel = mount.querySelector('[data-pawday-source-error]');
+    if (panel) panel.hidden = false;
+  }
+  var timeout = setTimeout(showRecovery, 10000);
+  var script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://cdn.jsdelivr.net/gh/sviatlanasenchenko/pawday-assets@ae11f00f46a34690226cae9b83c72003b78153a6/tilda/pawday-t123-loader.js';
+  script.integrity = 'sha384-afh5yZgfw8MnXi1TxqsCrZ/hMHekrIC2LUcPUDYaMCCnLonh52UlzuVSctqcH9fv';
+  script.crossOrigin = 'anonymous';
+  script.onerror = function () { clearTimeout(timeout); showRecovery(); };
+  script.onload = function () { clearTimeout(timeout); showRecovery(); };
+  document.head.appendChild(script);
+})();
+</script>
