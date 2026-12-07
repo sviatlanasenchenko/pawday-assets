@@ -75,6 +75,7 @@ test('the inline recovery bootstrap matches its maintainable source in every ent
   for (const entry of ['index.html', 'en/index.html', 'ru/index.html', 'zh/index.html']) {
     const html = fs.readFileSync(path.join(root, entry), 'utf8');
     assert.equal(html.match(/<script data-pawday-bootstrap>\n([\s\S]*?)\n<\/script>/)[1], source, entry);
+    assert.ok(html.indexOf('<meta charset="UTF-8">') < 1024, entry + ' declares encoding before the bootstrap');
     assert.match(html, /<script async src="pwa\/telemetry\.js/);
   }
 });

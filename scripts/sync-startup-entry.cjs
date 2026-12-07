@@ -10,6 +10,6 @@ for (const entry of ['index.html', 'en/index.html', 'ru/index.html', 'zh/index.h
   html = html.replace(/<script data-pawday-bootstrap>[\s\S]*?<\/script>\n?/, '')
     .replace(/<script src="pwa\/startup\.js[^\"]*">\s*<\/script>\n?/, '')
     .replace(/<script (?!async )src="pwa\/telemetry\.js/, '<script async src="pwa/telemetry.js')
-    .replace('<head>\n', '<head>\n' + block + '\n');
+    .replace(/(<meta name="viewport"[^>]*>\n)/, '$1' + block + '\n');
   fs.writeFileSync(filename, html);
 }
