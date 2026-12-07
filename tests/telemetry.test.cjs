@@ -217,6 +217,30 @@ test('answers require successful explicit Continue; setting defaults and re-rend
   assert.equal(count(f, 'quiz_answer'), 2);
 });
 
+test('Continue survives a microtask checkpoint between native capture and the target handler', async () => {
+  const f = fixture();
+  await start(f);
+  f.run("pick('size', 0)");
+  f.capture({next: ''});
+  // Native input may drain microtasks after the capture listener returns,
+  // before the target's onclick runs; a synchronous dispatch does not model this.
+  await Promise.resolve();
+  f.run('moveToQuestion(1)');
+  assert.equal(count(f, 'quiz_answer'), 1);
+  assert.deepEqual(f.events().slice(-2).map(event => event[0]), ['quiz_answer', 'quiz_question_view']);
+  assert.equal(f.events().find(event => event[0] === 'quiz_answer')[1].question_id, 'size');
+
+  // A previous input's deferred cleanup must not erase a newer pending action.
+  const previousCleanup = Array.from(f.timers.values()).at(-1);
+  assert.equal(typeof previousCleanup, 'function');
+  f.run('answers.alone = 0; answers.training = 1;');
+  f.capture({next: ''});
+  previousCleanup();
+  await Promise.resolve();
+  f.run('moveToQuestion(2)');
+  assert.equal(count(f, 'quiz_answer'), 2);
+});
+
 test('Resume then Continue confirms the restored pending answer once without reselecting it', async () => {
   const f = fixture();
   f.sandbox.PawdayTelemetry.ready();

@@ -15,9 +15,18 @@ async function finishQuiz(app) {
     }
     const next = app.document.querySelector('[data-next]');
     assert.ok(next && !next.disabled, question.key + ' can continue after a valid answer');
+    if (app.value('step === qs.length - 1')) {
+      assert.equal(
+        app.document.querySelectorAll('.compact-actions [data-next], .compact-actions [data-return-results]').length,
+        1,
+        'the final question has exactly one results action'
+      );
+    }
     app.click('[data-next]');
     await Promise.resolve();
   }
+  const resultHeading = app.document.querySelector('.results-intro h1') || app.document.querySelector('.result-wrap h1');
+  assert.equal(app.document.activeElement, resultHeading, 'explicit completion moves focus to the result heading');
   return visited;
 }
 

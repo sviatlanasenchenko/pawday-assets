@@ -193,7 +193,9 @@
 
   function setAction(value) {
     action = value;
-    Promise.resolve().then(() => { if (action === value) action = null; });
+    // Native input can drain microtasks between document capture and onclick.
+    // Keep this action through the event dispatch, then clear only this action.
+    window.setTimeout(() => { if (action === value) action = null; }, 0);
   }
   function capture(event) {
     const target = event.target?.closest?.('[data-restart-quiz], [data-playful-start], [data-start], [data-next], [data-live-continue], [data-return-results], [data-choice], [data-live-choice], #favorite-breed');

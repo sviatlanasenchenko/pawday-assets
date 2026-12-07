@@ -171,14 +171,17 @@ function child(h, {validUI = true, dependencies = true, telemetry = true, render
   assert.ok(scripts[0][2].includes('window.PawdayBooting=true'), 'startup watcher must be first');
   const state = vm.createContext(context);
   vm.runInContext(scripts[0][2], state);
+  function flushAnimationFrames() {
+    while (animationFrames.length) animationFrames.shift()();
+  }
   return {
-    frame, context, scripts,
+    frame, context, scripts, flushAnimationFrames,
     get renderCount() { return renderCount; },
     get disconnectCount() { return disconnectCount; },
     load(code) { vm.runInContext(code, state); },
     finish() {
       vm.runInContext(scripts.at(-1)[2], state, {filename: 'final-startup-bridge.js'});
-      while (animationFrames.length) animationFrames.shift()();
+      flushAnimationFrames();
     },
     error(target, filename = '') { context.dispatch('error', {target, filename, message: 'Private error text'}); },
   };
@@ -251,6 +254,57 @@ test('retry replaces the iframe, removes parent listeners, and ignores stale eve
   assert.equal(h.root.children.filter(node => node.tagName === 'IFRAME').length, 1);
   assert.equal(h.event('quiz_load_start').length, 2);
   assert.equal(h.event('quiz_ready').length, 2);
+});
+
+test('explicit navigation scrolls once after the iframe height update, using the latest request and fresh position', () => {
+  const h = harness(), app = child(h); app.finish();
+  const operations = [];
+  let height = app.frame.style.height;
+  Object.defineProperty(app.frame.style, 'height', {
+    get: () => height,
+    set(value) { height = value; operations.push(['height', value]); },
+  });
+  app.context.document.body.getBoundingClientRect = () => ({height: 900});
+  app.frame.getBoundingClientRect = () => ({height: Number.parseFloat(height), top: height === '902px' ? -330 : 50});
+  h.context.scrollY = 500;
+  h.context.scrollTo = request => operations.push(['scroll', request.top, request.behavior, height]);
+  app.context.scrollTo({top: 125, behavior: 'smooth'});
+  app.context.scrollTo(0, 0);
+  assert.deepEqual(operations, [], 'navigation waits for the pending height update');
+  app.flushAnimationFrames();
+  assert.deepEqual(operations, [['height', '902px'], ['scroll', 170, 'auto', '902px']]);
+  app.context.dispatch('resize');
+  app.flushAnimationFrames();
+  assert.equal(operations.filter(([operation]) => operation === 'scroll').length, 1, 'the request is consumed once');
+});
+
+test('ordinary iframe resizing preserves the parent scroll position', () => {
+  const h = harness(), app = child(h); app.finish();
+  let scrollCalls = 0;
+  h.context.scrollTo = () => scrollCalls++;
+  h.context.scrollY = 1068;
+  app.context.document.body.getBoundingClientRect = () => ({height: 2980});
+  app.context.dispatch('resize');
+  app.flushAnimationFrames();
+  assert.equal(app.frame.style.height, '2982px');
+  assert.equal(scrollCalls, 0);
+  assert.equal(h.context.scrollY, 1068);
+});
+
+test('retry discards pending navigation scrolls and ignores further requests from the disposed iframe', () => {
+  const h = harness(), first = child(h); first.finish();
+  const scrolls = [];
+  h.context.scrollTo = request => scrolls.push(request.top);
+  first.context.scrollTo({top: 77});
+  h.error.querySelector('[data-pawday-retry]').onclick();
+  first.flushAnimationFrames();
+  first.context.scrollTo({top: 99});
+  first.flushAnimationFrames();
+  assert.deepEqual(scrolls, []);
+  const second = child(h); second.finish();
+  second.context.scrollTo({top: 0});
+  second.flushAnimationFrames();
+  assert.deepEqual(scrolls, [100], 'the replacement iframe retains working navigation');
 });
 
 test('runtime startup errors fail safely; runtime errors after ready keep the quiz visible', () => {
